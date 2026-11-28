@@ -51,7 +51,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "dlsite-audio-extension@kinokoroom.net",
+      "id": "dlsite-audio-helper@kinokoroom.net",
       "strict_min_version": "140.0"
     }
   }
