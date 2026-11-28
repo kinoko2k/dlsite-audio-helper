@@ -16,8 +16,10 @@
     if (settings.enabled) {
       enhanceCircleAndWorkLinks();
       setupAbRepeatUI();
+      setupScrollToTopButton();
     } else {
       resetAbRepeat();
+      removeScrollToTopButton();
     }
   });
   function isEditableElement(target) {
@@ -97,7 +99,7 @@
    * 分かりづらい文字を変更
    */
   function enhanceCircleAndWorkLinks() {
-    if (!settings.enabled) return;
+    if (!settings.enabled || location.hostname !== "play.dlsite.com") return;
 
     const circleLinks = document.querySelectorAll(
       'a[class*="_makerSubLink_"]:not([data-dlsite-helper-work-link]), a[href*="/circle/profile/=/maker_id/"]:not([data-dlsite-helper-work-link])'
@@ -546,6 +548,43 @@
 
   setupAbRepeatUI();
 
+  function isWorkDetailPage() {
+    return (
+      location.hostname === "www.dlsite.com" &&
+      /\/work\/=\/product_id\/[A-Z]{2}\d+\.html/i.test(location.pathname)
+    );
+  }
+
+  function removeScrollToTopButton() {
+    const existing = document.getElementById("dlsite-helper-scroll-top");
+    if (existing) existing.remove();
+  }
+
+  function setupScrollToTopButton() {
+    if (!settings.enabled || !isWorkDetailPage()) {
+      removeScrollToTopButton();
+      return;
+    }
+    if (!document.body || document.getElementById("dlsite-helper-scroll-top")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "dlsite-helper-scroll-top";
+    btn.type = "button";
+    btn.className = "dlsite-scroll-top-btn";
+    btn.title = "ページ上部へ戻る";
+    btn.setAttribute("aria-label", "ページ上部へ戻る");
+    btn.innerHTML =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a1 1 0 0 1 .71.29l7 7a1 1 0 1 1-1.42 1.42L12 7.91l-6.29 6.3a1 1 0 0 1-1.42-1.42l7-7A1 1 0 0 1 12 5.5z"/></svg>';
+
+    btn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.body.appendChild(btn);
+  }
+
+  setupScrollToTopButton();
+
   let mutationTimer = null;
   const observer = new MutationObserver(() => {
     if (!settings.enabled || mutationTimer !== null) return;
@@ -554,6 +593,7 @@
       if (!settings.enabled) return;
       enhanceCircleAndWorkLinks();
       setupAbRepeatUI();
+      setupScrollToTopButton();
     }, 150);
   });
 
@@ -562,6 +602,7 @@
   } else {
     window.addEventListener("DOMContentLoaded", () => {
       enhanceCircleAndWorkLinks();
+      setupScrollToTopButton();
       observer.observe(document.body, { childList: true, subtree: true });
     });
   }

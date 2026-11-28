@@ -97,3 +97,33 @@ button[data-dlsite-helper-ab-bound="true"] {
 .dlsite-ab-marker[data-dragging="true"]::after {
   opacity: 1;
 }
+
+.dlsite-scroll-top-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #d0d5dd;
+  background-color: rgba(235, 238, 242, 0.9);
+  color: #4b5563;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 99999;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.dlsite-scroll-top-btn:hover {
+  background-color: rgba(218, 223, 230, 0.98);
+  transform: translateY(-2px);
+}
+
+.dlsite-scroll-top-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
