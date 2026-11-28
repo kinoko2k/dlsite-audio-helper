@@ -15,6 +15,9 @@
     console.log("[DLsite Audio Helper] Settings updated:", settings);
     if (settings.enabled) {
       enhanceCircleAndWorkLinks();
+      setupAbRepeatUI();
+    } else {
+      resetAbRepeat();
     }
   });
   function isEditableElement(target) {
@@ -145,9 +148,413 @@
 
   enhanceCircleAndWorkLinks();
 
-  const observer = new MutationObserver(() => {
+  /**
+   * ABリピート機能
+   */
+  const abState = {
+    mode: "off",
+    nativeStepsRemaining: 0,
+    pointA: null,
+    pointB: null,
+    trackKey: "",
+    isSeeking: false,
+  };
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "00:00";
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function getSeekSliderContext() {
+    const sliderRoot = document.querySelector('div[role="group"][aria-label="再生位置"]');
+    if (!sliderRoot) return null;
+    const rangeInput = sliderRoot.querySelector('input[type="range"]');
+    const trackEl = sliderRoot.querySelector('div[class*="_track_"]');
+    const controlEl = sliderRoot.querySelector('div[class*="_control_"]') || trackEl;
+    if (!rangeInput || !trackEl || !controlEl) return null;
+
+    const ariaNow = parseFloat(rangeInput.getAttribute("aria-valuenow") ?? "");
+    const valNow = parseFloat(rangeInput.value ?? "0");
+    const current = Number.isFinite(ariaNow) ? ariaNow : Number.isFinite(valNow) ? valNow : 0;
+    const max = parseFloat(rangeInput.max || "0");
+    return {
+      sliderRoot,
+      rangeInput,
+      trackEl,
+      controlEl,
+      current,
+      max: Number.isFinite(max) && max > 0 ? max : 0,
+    };
+  }
+
+  function getActiveAudioElement() {
+    const audios = Array.from(document.querySelectorAll("audio, video"));
+    return (
+      audios.find((el) => !el.paused && el.readyState > 0) ||
+      audios.find((el) => el.readyState > 0 || el.currentSrc) ||
+      null
+    );
+  }
+
+  function getCurrentPlaybackTime() {
+    const ctx = getSeekSliderContext();
+    if (ctx && Number.isFinite(ctx.current)) {
+      return ctx.current;
+    }
+    const elapsedEl = document.querySelector('div[class*="_elapsedTime_"]');
+    if (elapsedEl && elapsedEl.textContent) {
+      const parts = elapsedEl.textContent.trim().split(":").map(Number);
+      if (parts.length === 2 && parts.every(Number.isFinite)) {
+        return parts[0] * 60 + parts[1];
+      }
+      if (parts.length === 3 && parts.every(Number.isFinite)) {
+        return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      }
+    }
+    const audio = getActiveAudioElement();
+    if (audio && Number.isFinite(audio.currentTime)) {
+      return audio.currentTime;
+    }
+    return 0;
+  }
+
+  function getDuration() {
+    const ctx = getSeekSliderContext();
+    if (ctx && ctx.max > 0) return ctx.max;
+    const audio = getActiveAudioElement();
+    if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+      return audio.duration;
+    }
+    return 0;
+  }
+
+  function getCurrentTrackKey() {
+    const titleEl = document.querySelector('div[class*="_titleInner_"]');
+    const albumEl = document.querySelector('div[class*="_album_"]');
+    return `${titleEl?.textContent || ""}::${albumEl?.textContent || ""}`;
+  }
+
+  function seekToTime(targetSec) {
+    if (abState.isSeeking) return;
+    abState.isSeeking = true;
+    try {
+      const clamped = Math.max(0, targetSec);
+
+      window.dispatchEvent(
+        new CustomEvent("dlsite-helper:seek", {
+          detail: clamped,
+        })
+      );
+
+      const audio = getActiveAudioElement();
+      if (audio) {
+        audio.currentTime = clamped;
+      }
+    } finally {
+      setTimeout(() => {
+        abState.isSeeking = false;
+      }, 120);
+    }
+  }
+
+  function resetAbRepeat() {
+    abState.mode = "off";
+    abState.nativeStepsRemaining = 0;
+    abState.pointA = null;
+    abState.pointB = null;
+    renderAbRepeatUI();
+  }
+
+  function handleRepeatButtonClick(event) {
     if (!settings.enabled) return;
-    enhanceCircleAndWorkLinks();
+
+    if (abState.mode === "off" && !event.shiftKey) {
+      if (abState.nativeStepsRemaining === 0) {
+        abState.nativeStepsRemaining = 1;
+        setTimeout(renderAbRepeatUI, 50);
+        return;
+      }
+      if (abState.nativeStepsRemaining > 0) {
+        abState.nativeStepsRemaining -= 1;
+        if (abState.nativeStepsRemaining === 0) {
+          abState.nativeStepsRemaining = -1;
+        }
+        setTimeout(renderAbRepeatUI, 50);
+        return;
+      }
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    const now = getCurrentPlaybackTime();
+    const duration = getDuration();
+    abState.trackKey = getCurrentTrackKey();
+
+    if (abState.mode === "off") {
+      abState.nativeStepsRemaining = 0;
+      abState.pointA = now;
+      abState.pointB = null;
+      abState.mode = "waitingB";
+    } else if (abState.mode === "waitingB") {
+      let b = now;
+      if (Math.abs(b - abState.pointA) < 0.5) {
+        b = duration > 0 ? Math.min(duration, abState.pointA + 5) : abState.pointA + 5;
+      }
+      if (b < abState.pointA) {
+        abState.pointB = abState.pointA;
+        abState.pointA = b;
+      } else {
+        abState.pointB = b;
+      }
+      abState.mode = "looping";
+      seekToTime(abState.pointA);
+    } else {
+      const btn = event.currentTarget;
+      resetAbRepeat();
+      if (btn instanceof HTMLElement) {
+        btn.removeEventListener("click", handleRepeatButtonClick, true);
+        btn.click();
+        btn.addEventListener("click", handleRepeatButtonClick, true);
+      }
+      return;
+    }
+
+    renderAbRepeatUI();
+  }
+
+  function attachMarkerDrag(markerEl, pointType) {
+    let dragging = false;
+
+    const onPointerMove = (e) => {
+      if (!dragging) return;
+      const ctx = getSeekSliderContext();
+      if (!ctx || ctx.max <= 0) return;
+      const rect = ctx.trackEl.getBoundingClientRect();
+      if (rect.width <= 0) return;
+
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const newSec = ratio * ctx.max;
+
+      if (pointType === "A") {
+        abState.pointA =
+          abState.pointB !== null ? Math.min(newSec, Math.max(0, abState.pointB - 0.5)) : newSec;
+      } else {
+        abState.pointB =
+          abState.pointA !== null
+            ? Math.max(newSec, Math.min(ctx.max, abState.pointA + 0.5))
+            : newSec;
+      }
+      renderAbRepeatUI();
+    };
+
+    const onPointerUp = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      markerEl.dataset.dragging = "false";
+      window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("pointerup", onPointerUp, true);
+      e.stopPropagation();
+    };
+
+    markerEl.addEventListener(
+      "pointerdown",
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        dragging = true;
+        markerEl.dataset.dragging = "true";
+        window.addEventListener("pointermove", onPointerMove, true);
+        window.addEventListener("pointerup", onPointerUp, true);
+      },
+      true
+    );
+  }
+
+  function renderAbRepeatUI() {
+    const repeatButtons = document.querySelectorAll(
+      'button[class*="_repeat_"], button[data-dd-action-name="player.repeat"]'
+    );
+    repeatButtons.forEach((btn) => {
+      let badge = btn.querySelector(".dlsite-ab-badge");
+      if (abState.mode === "off") {
+        if (badge) badge.remove();
+        const offLabel =
+          abState.nativeStepsRemaining === -1
+            ? "次クリックでA地点を設定 / Shift+クリックで即ABリピート"
+            : "通常リピート切替 (1曲リピートの次にABリピート / Shift+クリックで即ABリピート)";
+        if (btn.title !== offLabel) {
+          btn.title = offLabel;
+        }
+        return;
+      }
+
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "dlsite-ab-badge";
+        btn.appendChild(badge);
+      }
+
+      if (abState.mode === "waitingB") {
+        if (badge.textContent !== "A") badge.textContent = "A";
+        if (badge.dataset.state !== "waiting") badge.dataset.state = "waiting";
+        const label = `ABリピート: A=${formatTime(abState.pointA)} (クリックでB地点を設定)`;
+        if (btn.getAttribute("aria-label") !== label) {
+          btn.setAttribute("aria-label", label);
+          btn.title = label;
+        }
+      } else if (abState.mode === "looping") {
+        if (badge.textContent !== "AB") badge.textContent = "AB";
+        if (badge.dataset.state !== "active") badge.dataset.state = "active";
+        const label = `ABリピート中: ${formatTime(abState.pointA)} - ${formatTime(abState.pointB)} (クリックで解除)`;
+        if (btn.getAttribute("aria-label") !== label) {
+          btn.setAttribute("aria-label", label);
+          btn.title = label;
+        }
+      }
+    });
+
+    const ctx = getSeekSliderContext();
+    if (!ctx) return;
+
+    const { trackEl, controlEl, max } = ctx;
+    let rangeEl = trackEl.querySelector(".dlsite-ab-range");
+    let markerA = controlEl.querySelector('.dlsite-ab-marker[data-point="A"]');
+    let markerB = controlEl.querySelector('.dlsite-ab-marker[data-point="B"]');
+
+    if (abState.mode === "off" || max <= 0) {
+      rangeEl?.remove();
+      markerA?.remove();
+      markerB?.remove();
+      return;
+    }
+
+    if (abState.pointA !== null) {
+      if (!markerA) {
+        markerA = document.createElement("div");
+        markerA.className = "dlsite-ab-marker";
+        markerA.dataset.point = "A";
+        markerA.textContent = "A";
+        attachMarkerDrag(markerA, "A");
+        controlEl.appendChild(markerA);
+      }
+      const pctA = Math.min(100, Math.max(0, (abState.pointA / max) * 100));
+      markerA.style.insetInlineStart = `${pctA}%`;
+      markerA.dataset.timeLabel = `A: ${formatTime(abState.pointA)}`;
+      markerA.title = `A地点: ${formatTime(abState.pointA)} (ドラッグで調整)`;
+    } else {
+      markerA?.remove();
+    }
+
+    if (abState.pointB !== null) {
+      if (!markerB) {
+        markerB = document.createElement("div");
+        markerB.className = "dlsite-ab-marker";
+        markerB.dataset.point = "B";
+        markerB.textContent = "B";
+        attachMarkerDrag(markerB, "B");
+        controlEl.appendChild(markerB);
+      }
+      const pctB = Math.min(100, Math.max(0, (abState.pointB / max) * 100));
+      markerB.style.insetInlineStart = `${pctB}%`;
+      markerB.dataset.timeLabel = `B: ${formatTime(abState.pointB)}`;
+      markerB.title = `B地点: ${formatTime(abState.pointB)} (ドラッグで調整)`;
+
+      if (!rangeEl) {
+        rangeEl = document.createElement("div");
+        rangeEl.className = "dlsite-ab-range";
+        trackEl.appendChild(rangeEl);
+      }
+      const pctA = Math.min(100, Math.max(0, ((abState.pointA ?? 0) / max) * 100));
+      rangeEl.style.insetInlineStart = `${pctA}%`;
+      rangeEl.style.width = `${Math.max(0, pctB - pctA)}%`;
+    } else {
+      markerB?.remove();
+      rangeEl?.remove();
+    }
+  }
+
+  function checkAbRepeatLoop() {
+    if (!settings.enabled || abState.mode === "off") return;
+
+    const currentTrack = getCurrentTrackKey();
+    if (abState.trackKey && currentTrack && abState.trackKey !== currentTrack) {
+      resetAbRepeat();
+      return;
+    }
+
+    if (abState.mode !== "looping" || abState.pointA === null || abState.pointB === null) {
+      return;
+    }
+
+    const now = getCurrentPlaybackTime();
+    if (now >= abState.pointB || now < abState.pointA - 0.5) {
+      seekToTime(abState.pointA);
+    }
+  }
+
+  function handlePlayPauseButtonClick() {
+    if (!settings.enabled) return;
+    if (abState.mode !== "looping" || abState.pointA === null) return;
+
+    const audio = getActiveAudioElement();
+    const isCurrentlyPaused = audio
+      ? audio.paused
+      : Boolean(document.querySelector('button[data-control="play-pause"] svg path[d*="80 50"]'));
+
+    if (isCurrentlyPaused) {
+      setTimeout(() => {
+        if (abState.mode === "looping" && abState.pointA !== null) {
+          seekToTime(abState.pointA);
+        }
+      }, 30);
+    }
+  }
+
+  function setupAbRepeatUI() {
+    if (!settings.enabled) return;
+
+    const repeatButtons = document.querySelectorAll(
+      'button[class*="_repeat_"], button[data-dd-action-name="player.repeat"]'
+    );
+    let newlyBound = false;
+    repeatButtons.forEach((btn) => {
+      if (btn.dataset.dlsiteHelperAbBound === "true") return;
+      btn.dataset.dlsiteHelperAbBound = "true";
+      btn.addEventListener("click", handleRepeatButtonClick, true);
+      newlyBound = true;
+    });
+
+    const playPauseButtons = document.querySelectorAll('button[data-control="play-pause"]');
+    playPauseButtons.forEach((btn) => {
+      if (btn.dataset.dlsiteHelperPlayBound === "true") return;
+      btn.dataset.dlsiteHelperPlayBound = "true";
+      btn.addEventListener("click", handlePlayPauseButtonClick, true);
+    });
+
+    if (newlyBound || abState.mode !== "off") {
+      renderAbRepeatUI();
+    }
+  }
+
+  setInterval(checkAbRepeatLoop, 200);
+
+  setupAbRepeatUI();
+
+  let mutationTimer = null;
+  const observer = new MutationObserver(() => {
+    if (!settings.enabled || mutationTimer !== null) return;
+    mutationTimer = setTimeout(() => {
+      mutationTimer = null;
+      if (!settings.enabled) return;
+      enhanceCircleAndWorkLinks();
+      setupAbRepeatUI();
+    }, 150);
   });
 
   if (document.body) {

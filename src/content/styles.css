@@ -9,3 +9,91 @@
   font-size: 12px;
   color: #1f2328;
 }
+
+button[data-dlsite-helper-ab-bound="true"] {
+  position: relative;
+}
+
+.dlsite-ab-badge {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: #ff6b00;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.dlsite-ab-badge[data-state="active"] {
+  background: #0070f3;
+}
+
+.dlsite-ab-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 112, 243, 0.35);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dlsite-ab-marker {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  width: 14px;
+  height: 18px;
+  border-radius: 4px;
+  background: #0070f3;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+  z-index: 4;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.dlsite-ab-marker[data-point="A"] {
+  background: #ff6b00;
+}
+
+.dlsite-ab-marker[data-point="B"] {
+  background: #0070f3;
+}
+
+.dlsite-ab-marker::after {
+  content: attr(data-time-label);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% -4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(20, 20, 20, 0.85);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.dlsite-ab-marker:hover::after,
+.dlsite-ab-marker[data-dragging="true"]::after {
+  opacity: 1;
+}
