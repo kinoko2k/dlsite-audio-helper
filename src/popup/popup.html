@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DLsite Audio Helper</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+
+  <body>
+    <main class="container">
+      <h1 class="title">DLsite Audio Helper</h1>
+
+      <label class="row">
+        <span>拡張機能を有効にする</span>
+        <input type="checkbox" id="enabled" checked />
+      </label>
+
+      <label class="row">
+        <span>スキップ秒数</span>
+        <input
+          type="number"
+          id="skipSeconds"
+          min="1"
+          max="120"
+          step="1"
+          value="10"
+        />
+      </label>
+
+      <div class="actions">
+        <button id="openOptions" type="button">詳細設定を開く</button>
+      </div>
+      <p id="status" class="status" aria-live="polite"></p>
+    </main>
+
+    <script src="../common/browser-api.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

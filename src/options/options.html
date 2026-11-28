@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>DLsite Audio Helper - 設定</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="container">
+    <h1>DLsite Audio Helper 詳細設定</h1>
+
+    <section class="card">
+      <label class="field">
+        <span>拡張機能を有効にする</span>
+        <input type="checkbox" id="enabled" checked>
+      </label>
+
+      <div class="actions">
+        <button id="saveButton" type="button">設定を保存</button>
+        <span id="status" class="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+  <script src="../common/browser-api.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
