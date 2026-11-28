@@ -27,3 +27,6 @@ Firefox基準で作成していますが、Chromeでも動かせるようにす�
 2. 右上の **「デベロッパー モード」** をオンにします。
 3. **「パッケージ化されていない拡張機能を読み込む」** をクリックします。
 4. このプロジェクトのルートフォルダ（`dlsite-audio-extension`）を選択します。
+
+## LICENSE
+このリポジトリのライセンスは、[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html)です。
