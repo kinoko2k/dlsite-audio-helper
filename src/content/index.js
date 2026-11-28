@@ -12,7 +12,7 @@
     for (const [key, { newValue }] of Object.entries(changes)) {
       settings[key] = newValue;
     }
-    console.log("[DLsite Audio Helper] Settings updated:", settings);
+    console.log("[DLsite Audio Helper] 設定を読み込みました。", settings);
     if (settings.enabled) {
       enhanceCircleAndWorkLinks();
       setupAbRepeatUI();
@@ -55,6 +55,63 @@
   }
 
   /**
+   * 音量スライダーを上下キーで動作させる
+   */
+  function adjustVolume(direction) {
+    const volumeRoot = document.querySelector('div[role="group"][aria-label="音量"]');
+    if (!volumeRoot) return false;
+
+    const rangeInput = volumeRoot.querySelector('input[type="range"]');
+    const trackEl = volumeRoot.querySelector('div[class*="_track_"]');
+    const controlEl = volumeRoot.querySelector('div[class*="_control_"]') || trackEl;
+    const indicatorEl = volumeRoot.querySelector('div[class*="_indicator_"]');
+    const thumbEl = volumeRoot.querySelector('div[class*="_thumb_"]');
+    if (!rangeInput) return false;
+
+    const ariaNow = parseFloat(rangeInput.getAttribute("aria-valuenow") ?? "");
+    const valNow = parseFloat(rangeInput.value ?? "1");
+    const current = Number.isFinite(ariaNow) ? ariaNow : Number.isFinite(valNow) ? valNow : 1;
+
+    const step = 0.05;
+    const delta = direction === "up" ? step : -step;
+    const nextVol = Math.round(Math.min(1, Math.max(0, current + delta)) * 100) / 100;
+
+    window.dispatchEvent(
+      new CustomEvent("dlsite-helper:volume", {
+        detail: nextVol,
+      })
+    );
+
+    const rect = trackEl ? trackEl.getBoundingClientRect() : null;
+    if (controlEl && rect && rect.width > 0) {
+      const clientX = rect.left + rect.width * nextVol;
+      const clientY = rect.top + rect.height / 2;
+      const commonInit = {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        view: window,
+        clientX,
+        clientY,
+        pointerId: 1,
+        pointerType: "mouse",
+        isPrimary: true,
+        button: 0,
+      };
+      controlEl.dispatchEvent(new PointerEvent("pointerdown", { ...commonInit, buttons: 1 }));
+      controlEl.dispatchEvent(new PointerEvent("pointerup", { ...commonInit, buttons: 0 }));
+    }
+
+    const pct = `${nextVol * 100}%`;
+    rangeInput.setAttribute("aria-valuenow", String(nextVol));
+    rangeInput.value = String(nextVol);
+    if (indicatorEl) indicatorEl.style.width = pct;
+    if (thumbEl) thumbEl.style.insetInlineStart = pct;
+
+    return true;
+  }
+
+  /**
    * 矢印キーを反応させる
    */
   window.addEventListener(
@@ -65,13 +122,21 @@
 
       if (isEditableElement(event.target)) return;
 
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        const direction = event.key === "ArrowLeft" ? "backward" : "forward";
+        if (clickSeekButton(direction)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        return;
+      }
 
-      const direction = event.key === "ArrowLeft" ? "backward" : "forward";
-
-      if (clickSeekButton(direction)) {
-        event.preventDefault();
-        event.stopPropagation();
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        const direction = event.key === "ArrowUp" ? "up" : "down";
+        if (adjustVolume(direction)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
       }
     },
     true

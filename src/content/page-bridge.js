@@ -94,4 +94,18 @@
       }
     }
   });
+
+  window.addEventListener("dlsite-helper:volume", (e) => {
+    const targetVol = typeof e.detail === "number" ? e.detail : Number(e.detail);
+    if (!Number.isFinite(targetVol)) return;
+
+    const clamped = Math.min(1, Math.max(0, targetVol));
+    const media = getActiveMedia();
+    if (media) {
+      if (media.muted && clamped > 0) {
+        media.muted = false;
+      }
+      media.volume = clamped;
+    }
+  });
 })();

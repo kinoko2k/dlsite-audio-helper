@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DLsite Audio Helper",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "DLsite音声作品の操作を快適にするブラウザ拡張機能",
   "permissions": [
     "storage"
