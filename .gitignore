@@ -1,0 +1,15 @@
+# Node / Build
+node_modules/
+dist/
+web-ext-artifacts/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets / Env
+.env
+*.pem
+*.key

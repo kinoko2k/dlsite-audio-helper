@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "DLsite Audio Helper",
+  "version": "0.0.1",
+  "description": "DLsite音声作品の操作を快適にするブラウザ拡張機能",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.dlsite.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.js",
+    "scripts": [
+      "src/background/index.js"
+    ],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.dlsite.com/*"
+      ],
+      "js": [
+        "src/common/browser-api.js",
+        "src/content/index.js"
+      ],
+      "css": [
+        "src/content/styles.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "DLsite Audio Helper",
+    "default_popup": "src/popup/popup.html"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dlsite-audio-extension@kinokoroom.net",
+      "strict_min_version": "140.0"
+    }
+  }
+}
