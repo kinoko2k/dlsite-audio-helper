@@ -1,6 +1,7 @@
 (async function () {
   const api = globalThis.extApi;
   const enabledInput = document.getElementById("enabled");
+  const hideCircleWorksListInput = document.getElementById("hideCircleWorksList");
   const openOptionsButton = document.getElementById("openOptions");
   const statusText = document.getElementById("status");
   const sleepRemainingEl = document.getElementById("sleepRemaining");
@@ -18,10 +19,12 @@
 
   const settings = await api.storage.local.get({
     enabled: true,
+    hideCircleWorksList: false,
     sleepTimerEndTime: null,
   });
 
   enabledInput.checked = Boolean(settings.enabled);
+  hideCircleWorksListInput.checked = Boolean(settings.hideCircleWorksList);
   let sleepTimerEndTime = settings.sleepTimerEndTime || null;
 
   function formatCountdown(ms) {
@@ -88,6 +91,11 @@
 
   enabledInput.addEventListener("change", async () => {
     await api.storage.local.set({ enabled: enabledInput.checked });
+    showStatus("保存しました");
+  });
+
+  hideCircleWorksListInput.addEventListener("change", async () => {
+    await api.storage.local.set({ hideCircleWorksList: hideCircleWorksListInput.checked });
     showStatus("保存しました");
   });
 

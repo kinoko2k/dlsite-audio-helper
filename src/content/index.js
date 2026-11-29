@@ -3,6 +3,7 @@
 
   const DEFAULT_SETTINGS = {
     enabled: true,
+    hideCircleWorksList: false,
     sleepTimerEndTime: null,
   };
 
@@ -19,10 +20,12 @@
       setupAbRepeatUI();
       setupScrollToTopButton();
       setupSleepTimerUI();
+      applyCircleWorksListVisibility();
     } else {
       resetAbRepeat();
       removeScrollToTopButton();
       removeSleepTimerUI();
+      applyCircleWorksListVisibility();
     }
     updateSleepTimerBadge();
   });
@@ -837,6 +840,49 @@
   setInterval(checkSleepTimer, 1000);
   setupSleepTimerUI();
 
+  /**
+   * 「このサークルの作品一覧」欄の表示・非表示を切り替える
+   */
+  function applyCircleWorksListVisibility() {
+    const shouldHide = Boolean(settings.enabled && settings.hideCircleWorksList);
+
+    if (!shouldHide) {
+      document
+        .querySelectorAll('[data-dlsite-helper-hidden-circle-works="true"]')
+        .forEach((el) => {
+          delete el.dataset.dlsiteHelperHiddenCircleWorks;
+        });
+      return;
+    }
+
+    if (location.hostname !== "play.dlsite.com") return;
+
+    const headings = document.querySelectorAll("h2");
+    headings.forEach((h2) => {
+      if (h2.textContent?.trim() !== "このサークルの作品一覧") return;
+      const titleDiv = h2.closest('div[class*="_title_"]') || h2.parentElement;
+      if (!titleDiv) return;
+
+      const listEl = titleDiv.nextElementSibling;
+      const parent = titleDiv.parentElement;
+      if (
+        parent &&
+        parent.children.length === 2 &&
+        parent.children[0] === titleDiv &&
+        parent.children[1] === listEl
+      ) {
+        parent.dataset.dlsiteHelperHiddenCircleWorks = "true";
+      } else {
+        titleDiv.dataset.dlsiteHelperHiddenCircleWorks = "true";
+        if (listEl && listEl.tagName.toUpperCase() === "UL") {
+          listEl.dataset.dlsiteHelperHiddenCircleWorks = "true";
+        }
+      }
+    });
+  }
+
+  applyCircleWorksListVisibility();
+
   let mutationTimer = null;
   const observer = new MutationObserver(() => {
     if (!settings.enabled || mutationTimer !== null) return;
@@ -847,6 +893,7 @@
       setupAbRepeatUI();
       setupScrollToTopButton();
       setupSleepTimerUI();
+      applyCircleWorksListVisibility();
     }, 150);
   });
 
@@ -856,6 +903,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       enhanceCircleAndWorkLinks();
       setupScrollToTopButton();
+      applyCircleWorksListVisibility();
       observer.observe(document.body, { childList: true, subtree: true });
     });
   }
