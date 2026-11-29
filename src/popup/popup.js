@@ -2,6 +2,7 @@
   const api = globalThis.extApi;
   const enabledInput = document.getElementById("enabled");
   const hideCircleWorksListInput = document.getElementById("hideCircleWorksList");
+  const maskPlayPageTitleInput = document.getElementById("maskPlayPageTitle");
   const openOptionsButton = document.getElementById("openOptions");
   const statusText = document.getElementById("status");
   const sleepRemainingEl = document.getElementById("sleepRemaining");
@@ -20,11 +21,13 @@
   const settings = await api.storage.local.get({
     enabled: true,
     hideCircleWorksList: false,
+    maskPlayPageTitle: false,
     sleepTimerEndTime: null,
   });
 
   enabledInput.checked = Boolean(settings.enabled);
   hideCircleWorksListInput.checked = Boolean(settings.hideCircleWorksList);
+  maskPlayPageTitleInput.checked = Boolean(settings.maskPlayPageTitle);
   let sleepTimerEndTime = settings.sleepTimerEndTime || null;
 
   function formatCountdown(ms) {
@@ -96,6 +99,11 @@
 
   hideCircleWorksListInput.addEventListener("change", async () => {
     await api.storage.local.set({ hideCircleWorksList: hideCircleWorksListInput.checked });
+    showStatus("保存しました");
+  });
+
+  maskPlayPageTitleInput.addEventListener("change", async () => {
+    await api.storage.local.set({ maskPlayPageTitle: maskPlayPageTitleInput.checked });
     showStatus("保存しました");
   });
 

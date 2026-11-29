@@ -4,6 +4,7 @@
   const DEFAULT_SETTINGS = {
     enabled: true,
     hideCircleWorksList: false,
+    maskPlayPageTitle: false,
     sleepTimerEndTime: null,
   };
 
@@ -21,11 +22,13 @@
       setupScrollToTopButton();
       setupSleepTimerUI();
       applyCircleWorksListVisibility();
+      applyPlayPageTitleMask();
     } else {
       resetAbRepeat();
       removeScrollToTopButton();
       removeSleepTimerUI();
       applyCircleWorksListVisibility();
+      applyPlayPageTitleMask();
     }
     updateSleepTimerBadge();
   });
@@ -883,6 +886,56 @@
 
   applyCircleWorksListVisibility();
 
+  /**
+   * タブに作品名を表示しないように隠す
+   */
+  const MASKED_PLAY_TITLE = "DLSite Play";
+  let lastOriginalPlayTitle = "";
+  let titleObserver = null;
+
+  function applyPlayPageTitleMask() {
+    if (location.hostname !== "play.dlsite.com") return;
+
+    const shouldMask = Boolean(settings.enabled && settings.maskPlayPageTitle);
+
+    if (shouldMask) {
+      if (document.title && document.title !== MASKED_PLAY_TITLE) {
+        lastOriginalPlayTitle = document.title;
+      }
+      if (document.title !== MASKED_PLAY_TITLE) {
+        document.title = MASKED_PLAY_TITLE;
+      }
+
+      if (!titleObserver) {
+        const titleEl = document.querySelector("head > title") || document.head;
+        if (titleEl) {
+          titleObserver = new MutationObserver(() => {
+            if (!settings.enabled || !settings.maskPlayPageTitle) return;
+            if (document.title && document.title !== MASKED_PLAY_TITLE) {
+              lastOriginalPlayTitle = document.title;
+              document.title = MASKED_PLAY_TITLE;
+            }
+          });
+          titleObserver.observe(titleEl, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        }
+      }
+    } else {
+      if (titleObserver) {
+        titleObserver.disconnect();
+        titleObserver = null;
+      }
+      if (document.title === MASKED_PLAY_TITLE && lastOriginalPlayTitle) {
+        document.title = lastOriginalPlayTitle;
+      }
+    }
+  }
+
+  applyPlayPageTitleMask();
+
   let mutationTimer = null;
   const observer = new MutationObserver(() => {
     if (!settings.enabled || mutationTimer !== null) return;
@@ -894,6 +947,7 @@
       setupScrollToTopButton();
       setupSleepTimerUI();
       applyCircleWorksListVisibility();
+      applyPlayPageTitleMask();
     }, 150);
   });
 
@@ -904,6 +958,7 @@
       enhanceCircleAndWorkLinks();
       setupScrollToTopButton();
       applyCircleWorksListVisibility();
+      applyPlayPageTitleMask();
       observer.observe(document.body, { childList: true, subtree: true });
     });
   }
