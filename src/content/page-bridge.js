@@ -108,4 +108,16 @@
       media.volume = clamped;
     }
   });
+
+  window.addEventListener("dlsite-helper:pause", () => {
+    const media = getActiveMedia();
+    if (media && !media.paused) {
+      origPause.call(media);
+    }
+    for (const m of mediaSet) {
+      if (!m.paused) {
+        origPause.call(m);
+      }
+    }
+  });
 })();

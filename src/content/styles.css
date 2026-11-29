@@ -127,3 +127,142 @@ button[data-dlsite-helper-ab-bound="true"] {
   height: 20px;
   fill: currentColor;
 }
+
+/* スリープタイマー */
+.dlsite-sleep-timer-wrap {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+  align-items: center;
+  z-index: 10;
+}
+
+.dlsite-sleep-timer-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dlsite-sleep-timer-btn:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.dlsite-sleep-timer-btn[data-active="true"] {
+  background: rgba(0, 112, 243, 0.14);
+  color: #0070f3;
+}
+
+.dlsite-sleep-timer-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.dlsite-sleep-timer-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0070f3;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  pointer-events: none;
+}
+
+.dlsite-sleep-timer-dot[hidden] {
+  display: none !important;
+}
+
+.dlsite-sleep-timer-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  min-width: 170px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #1f2328;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.dlsite-sleep-timer-menu[hidden] {
+  display: none !important;
+}
+
+.dlsite-sleep-timer-menu-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  padding: 0 2px;
+}
+
+.dlsite-sleep-timer-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.dlsite-sleep-timer-preset-btn,
+.dlsite-sleep-timer-cancel-btn,
+.dlsite-sleep-timer-custom-btn {
+  padding: 5px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.068);
+  background: rgba(255, 255, 255, 0);
+  color: #ffffff;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.dlsite-sleep-timer-preset-btn:hover,
+.dlsite-sleep-timer-custom-btn:hover {
+  background: rgba(0, 243, 61, 0.45);
+  border-color: #3bf66a;
+}
+
+.dlsite-sleep-timer-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dlsite-sleep-timer-custom-input {
+  width: 58px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.dlsite-sleep-timer-cancel-btn {
+  background: rgba(239, 68, 68, 0.603);
+  border-color: rgba(239, 68, 68, 0.507);
+  color: #fca5a5;
+}
+
+.dlsite-sleep-timer-cancel-btn:hover {
+  background: rgba(163, 47, 47, 0.719);
+}

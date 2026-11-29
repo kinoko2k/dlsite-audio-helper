@@ -3,6 +3,7 @@
 
   const DEFAULT_SETTINGS = {
     enabled: true,
+    sleepTimerEndTime: null,
   };
 
   let settings = await api.storage.local.get(DEFAULT_SETTINGS);
@@ -17,10 +18,13 @@
       enhanceCircleAndWorkLinks();
       setupAbRepeatUI();
       setupScrollToTopButton();
+      setupSleepTimerUI();
     } else {
       resetAbRepeat();
       removeScrollToTopButton();
+      removeSleepTimerUI();
     }
+    updateSleepTimerBadge();
   });
   function isEditableElement(target) {
     if (!target || !(target instanceof Element)) return false;
@@ -650,6 +654,189 @@
 
   setupScrollToTopButton();
 
+  /**
+   * スリープタイマー機能
+   */
+  function pausePlaybackForSleepTimer() {
+    window.dispatchEvent(new CustomEvent("dlsite-helper:pause"));
+
+    const audio = getActiveAudioElement();
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+
+    const playPauseBtn = document.querySelector('button[data-control="play-pause"]');
+    if (playPauseBtn) {
+      const isShowingPlayTriangle = Boolean(
+        playPauseBtn.querySelector('svg path[d*="80 50"]')
+      );
+      if (!isShowingPlayTriangle) {
+        playPauseBtn.click();
+      }
+    }
+  }
+
+  function formatSleepRemaining(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  async function setSleepTimerMinutes(minutes) {
+    if (!minutes || minutes <= 0) {
+      settings.sleepTimerEndTime = null;
+      await api.storage.local.set({ sleepTimerEndTime: null });
+    } else {
+      const mins = Math.max(1, Math.min(720, Number(minutes)));
+      const endTime = Date.now() + mins * 60 * 1000;
+      settings.sleepTimerEndTime = endTime;
+      await api.storage.local.set({ sleepTimerEndTime: endTime });
+    }
+    updateSleepTimerBadge();
+  }
+
+  function updateSleepTimerBadge() {
+    const btn = document.getElementById("dlsite-helper-sleep-btn");
+    const dotEl = document.getElementById("dlsite-helper-sleep-dot");
+    const menuTitleEl = document.getElementById("dlsite-helper-sleep-title");
+    if (!btn) return;
+
+    const endTime = Number(settings.sleepTimerEndTime) || 0;
+    const now = Date.now();
+    if (endTime > now) {
+      const remainText = formatSleepRemaining(endTime - now);
+      btn.dataset.active = "true";
+      btn.title = `スリープタイマー作動中 (残り ${remainText})`;
+      if (dotEl) dotEl.hidden = false;
+      if (menuTitleEl) menuTitleEl.textContent = `スリープタイマー (残り ${remainText})`;
+    } else {
+      btn.dataset.active = "false";
+      btn.title = "スリープタイマーを設定";
+      if (dotEl) dotEl.hidden = true;
+      if (menuTitleEl) menuTitleEl.textContent = "スリープタイマー";
+    }
+  }
+
+  function checkSleepTimer() {
+    if (!settings.enabled) return;
+    const endTime = Number(settings.sleepTimerEndTime) || 0;
+    if (!endTime) return;
+
+    const now = Date.now();
+    if (now >= endTime) {
+      settings.sleepTimerEndTime = null;
+      api.storage.local.set({ sleepTimerEndTime: null });
+      pausePlaybackForSleepTimer();
+    }
+    updateSleepTimerBadge();
+  }
+
+  function removeSleepTimerUI() {
+    const existing = document.getElementById("dlsite-helper-sleep-wrap");
+    if (existing) existing.remove();
+  }
+
+  function setupSleepTimerUI() {
+    if (!settings.enabled || location.hostname !== "play.dlsite.com") {
+      removeSleepTimerUI();
+      return;
+    }
+
+    const volumeWrapper = document.querySelector('div[class*="_volumeWrapper_"]');
+    if (!volumeWrapper || !volumeWrapper.parentElement) return;
+    if (document.getElementById("dlsite-helper-sleep-wrap")) {
+      updateSleepTimerBadge();
+      return;
+    }
+
+    const rowEl = volumeWrapper.parentElement;
+    if (getComputedStyle(rowEl).position === "static") {
+      rowEl.style.position = "relative";
+    }
+
+    const wrap = document.createElement("div");
+    wrap.id = "dlsite-helper-sleep-wrap";
+    wrap.className = "dlsite-sleep-timer-wrap";
+
+    const btn = document.createElement("button");
+    btn.id = "dlsite-helper-sleep-btn";
+    btn.type = "button";
+    btn.className = "dlsite-sleep-timer-btn";
+    btn.title = "スリープタイマーを設定";
+    btn.setAttribute("aria-label", "スリープタイマーを設定");
+    btn.innerHTML =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8.01 8.01 0 0 1-8 8zm.75-13h-1.5v5.25l4.5 2.67.75-1.23-3.75-2.19V7z"/></svg>' +
+      '<span id="dlsite-helper-sleep-dot" class="dlsite-sleep-timer-dot" hidden></span>';
+
+    const menu = document.createElement("div");
+    menu.id = "dlsite-helper-sleep-menu";
+    menu.className = "dlsite-sleep-timer-menu";
+    menu.hidden = true;
+    menu.innerHTML = `
+      <div id="dlsite-helper-sleep-title" class="dlsite-sleep-timer-menu-title">スリープタイマー</div>
+      <div class="dlsite-sleep-timer-presets">
+        <button type="button" class="dlsite-sleep-timer-preset-btn" data-minutes="15">15分</button>
+        <button type="button" class="dlsite-sleep-timer-preset-btn" data-minutes="30">30分</button>
+        <button type="button" class="dlsite-sleep-timer-preset-btn" data-minutes="45">45分</button>
+        <button type="button" class="dlsite-sleep-timer-preset-btn" data-minutes="60">60分</button>
+        <button type="button" class="dlsite-sleep-timer-preset-btn" data-minutes="90">90分</button>
+        <button type="button" class="dlsite-sleep-timer-preset-btn" data-minutes="120">120分</button>
+      </div>
+      <div class="dlsite-sleep-timer-custom-row">
+        <input type="number" class="dlsite-sleep-timer-custom-input" min="1" max="720" value="30" placeholder="分" />
+        <span>分</span>
+        <button type="button" class="dlsite-sleep-timer-custom-btn">開始</button>
+      </div>
+      <button type="button" class="dlsite-sleep-timer-cancel-btn">タイマーを解除</button>
+    `;
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+    });
+
+    menu.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+
+    menu.querySelectorAll(".dlsite-sleep-timer-preset-btn").forEach((presetBtn) => {
+      presetBtn.addEventListener("click", () => {
+        setSleepTimerMinutes(Number(presetBtn.dataset.minutes));
+        menu.hidden = true;
+      });
+    });
+
+    const customInput = menu.querySelector(".dlsite-sleep-timer-custom-input");
+    const customBtn = menu.querySelector(".dlsite-sleep-timer-custom-btn");
+    customBtn.addEventListener("click", () => {
+      setSleepTimerMinutes(Number(customInput.value));
+      menu.hidden = true;
+    });
+
+    const cancelBtn = menu.querySelector(".dlsite-sleep-timer-cancel-btn");
+    cancelBtn.addEventListener("click", () => {
+      setSleepTimerMinutes(0);
+      menu.hidden = true;
+    });
+
+    document.addEventListener("click", () => {
+      if (!menu.hidden) menu.hidden = true;
+    });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    volumeWrapper.parentElement.appendChild(wrap);
+    updateSleepTimerBadge();
+  }
+
+  setInterval(checkSleepTimer, 1000);
+  setupSleepTimerUI();
+
   let mutationTimer = null;
   const observer = new MutationObserver(() => {
     if (!settings.enabled || mutationTimer !== null) return;
@@ -659,6 +846,7 @@
       enhanceCircleAndWorkLinks();
       setupAbRepeatUI();
       setupScrollToTopButton();
+      setupSleepTimerUI();
     }, 150);
   });
 

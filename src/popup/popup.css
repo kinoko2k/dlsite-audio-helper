@@ -59,3 +59,64 @@ button:hover {
   color: #1a7f37;
   min-height: 16px;
 }
+
+.sleep-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #d0d7de;
+}
+
+.sleep-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sleep-title {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.sleep-remaining {
+  font-size: 12px;
+  font-weight: 700;
+  color: #57606a;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-remaining[data-active="true"] {
+  color: #0969da;
+}
+
+.sleep-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.sleep-preset-btn {
+  padding: 5px 4px;
+  font-size: 11px;
+}
+
+.sleep-custom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sleep-custom input[type="number"] {
+  width: 60px;
+  padding: 4px 6px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.sleep-cancel-btn {
+  margin-left: auto;
+  color: #cf222e;
+  border-color: #ff818266;
+}

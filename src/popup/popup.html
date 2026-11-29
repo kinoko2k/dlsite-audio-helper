@@ -15,6 +15,32 @@
         <input type="checkbox" id="enabled" checked />
       </label>
 
+      <section class="sleep-section">
+        <div class="sleep-header">
+          <span class="sleep-title">スリープタイマー</span>
+          <span id="sleepRemaining" class="sleep-remaining">OFF</span>
+        </div>
+        <div class="sleep-presets">
+          <button type="button" class="sleep-preset-btn" data-minutes="15">15分</button>
+          <button type="button" class="sleep-preset-btn" data-minutes="30">30分</button>
+          <button type="button" class="sleep-preset-btn" data-minutes="60">60分</button>
+          <button type="button" class="sleep-preset-btn" data-minutes="90">90分</button>
+        </div>
+        <div class="sleep-custom">
+          <input
+            type="number"
+            id="sleepCustomMinutes"
+            min="1"
+            max="720"
+            step="1"
+            placeholder="分"
+            value="45"
+          />
+          <button type="button" id="sleepStartCustom">開始</button>
+          <button type="button" id="sleepCancel" class="sleep-cancel-btn">解除</button>
+        </div>
+      </section>
+
       <div class="actions">
         <button id="openOptions" type="button">詳細設定を開く</button>
       </div>
