@@ -2,6 +2,7 @@ const api = typeof browser !== "undefined" ? browser : chrome;
 
 const DEFAULT_SETTINGS = {
   enabled: true,
+  hideCircleWorksList: false,
 };
 
 api.runtime.onInstalled.addListener(async (details) => {
