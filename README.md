@@ -1,5 +1,7 @@
 # DLsite Audio Helper
 
+![dlsite-audio-helper Version](https://img.shields.io/amo/v/dlsite-audio-helper%40kinokoroom.net?style=for-the-badge)　![Mozilla Add-on Users](https://img.shields.io/amo/users/dlsite-audio-helper%40kinokoroom.net?style=for-the-badge)
+
 DLsiteの音声作品を聴くときに操作を簡単にするブラウザ拡張機能です。
 
 Firefox基準で作成していますが、Chromeでも動かせるようにする予定です。
